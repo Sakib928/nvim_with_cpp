@@ -58,3 +58,61 @@ vim.keymap.set('n', '<F6>', function()
   vim.cmd('!g++ -std=c++20 -O2 -Wall ' .. filepath .. ' -o ' .. outpath)
   vim.cmd('split | terminal ' .. outpath)
 end)
+
+-- Toggle comment with Ctrl+/
+vim.keymap.set('n', '<C-/>', function()
+  local filetype = vim.bo.filetype
+  local comment_string = "//"
+  
+  -- Get current line
+  local line = vim.api.nvim_get_current_line()
+  
+  -- Check if line is already commented
+  if line:match("^%s*" .. comment_string) then
+    -- Uncomment: remove the comment string
+    local new_line = line:gsub("^%s*" .. comment_string, "")
+    vim.api.nvim_set_current_line(new_line)
+  else
+    -- Comment: add comment string at the beginning
+    local new_line = comment_string .. " " .. line
+    vim.api.nvim_set_current_line(new_line)
+  end
+end, { desc = "Toggle comment" })
+
+-- Also work in visual mode to comment multiple lines
+vim.keymap.set('v', '<C-/>', function()
+  local comment_string = "//"
+  local start_line = vim.fn.line("v")
+  local end_line = vim.fn.line(".")
+  
+  -- Ensure start_line is before end_line
+  if start_line > end_line then
+    start_line, end_line = end_line, start_line
+  end
+  
+  -- Check if all selected lines are commented
+  local all_commented = true
+  for i = start_line, end_line do
+    local line = vim.api.nvim_buf_get_lines(0, i-1, i, false)[1]
+    if not line:match("^%s*" .. comment_string) then
+      all_commented = false
+      break
+    end
+  end
+  
+  -- Toggle comments for all selected lines
+  for i = start_line, end_line do
+    local line = vim.api.nvim_buf_get_lines(0, i-1, i, false)[1]
+    if all_commented then
+      -- Uncomment
+      local new_line = line:gsub("^%s*" .. comment_string, "")
+      vim.api.nvim_buf_set_lines(0, i-1, i, false, { new_line })
+    else
+      -- Comment
+      if not line:match("^%s*" .. comment_string) then
+        local new_line = comment_string .. " " .. line
+        vim.api.nvim_buf_set_lines(0, i-1, i, false, { new_line })
+      end
+    end
+  end
+end, { desc = "Toggle comment selection" })
